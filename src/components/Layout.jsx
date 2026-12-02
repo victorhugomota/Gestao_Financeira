@@ -8,6 +8,7 @@ import { usePreferencias } from '../contexts/PreferenciasContext'
 import { Avatar } from './ui'
 import SeletorMes from './SeletorMes'
 import ContaForm from './ContaForm'
+import EntradaForm from './EntradaForm'
 import { useInstalacao } from '../lib/instalacao'
 
 const LayoutContext = createContext(null)
@@ -101,11 +102,14 @@ export default function Layout() {
 
   const abrirConta = useCallback((c = {}) => setConta(c), [])
   const fecharConta = useCallback(() => setConta(null), [])
+  const [entrada, setEntrada] = useState(null) // null = fechado; { tipo: 'salario' | 'extra', comp, ... }
+  const abrirEntrada = useCallback((e) => setEntrada(e), [])
+  const fecharEntrada = useCallback(() => setEntrada(null), [])
 
   const tituloPagina = MENU.find((m) => m.para === pathname)?.nome || ''
 
   return (
-    <LayoutContext.Provider value={{ abrirConta }}>
+    <LayoutContext.Provider value={{ abrirConta, abrirEntrada }}>
       <div className="min-h-dvh lg:flex">
         {/* Menu lateral fixo (computador) */}
         <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 border-r border-borda bg-cartao p-4 lg:block">
@@ -179,6 +183,7 @@ export default function Layout() {
         </div>
       </div>
       <ContaForm conta={conta} aoFechar={fecharConta} />
+      <EntradaForm entrada={entrada} aoFechar={fecharEntrada} />
     </LayoutContext.Provider>
   )
 }

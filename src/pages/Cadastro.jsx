@@ -76,7 +76,7 @@ export default function Cadastro() {
         <div>
           <label htmlFor="salario" className="rotulo">Salário líquido mensal</label>
           <CampoMoeda id="salario" valor={salario} aoMudar={setSalario} />
-          <p className="mt-1 text-xs text-suave">É a base de todos os cálculos. Só você vê esse valor.</p>
+          <p className="mt-1 text-xs text-suave">Usado como sugestão: todo mês você confirma o salário daquele mês. Só você vê esse valor.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

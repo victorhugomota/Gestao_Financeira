@@ -99,3 +99,9 @@ export function mensagemErro(e) {
 
 /** Só a primeira letra maiúscula ("dezembro de 2026" → "Dezembro de 2026") */
 export const capitalizar = (s = '') => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** Porcentagem legível: uma casa decimal abaixo de 10% (0,3%), inteira acima (45%) */
+export function pctFino(v) {
+  const p = (Number.isFinite(v) ? v : 0) * 100
+  return `${p.toLocaleString('pt-BR', { maximumFractionDigits: p > 0 && p < 10 ? 1 : 0 })}%`
+}

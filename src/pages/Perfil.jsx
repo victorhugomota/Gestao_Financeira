@@ -101,9 +101,11 @@ export default function Perfil() {
           <p className="text-sm">{perfil?.email}</p>
         </div>
         <div>
-          <label htmlFor="p-sal" className="rotulo">Salário líquido mensal</label>
+          <label htmlFor="p-sal" className="rotulo">Salário de referência</label>
           <CampoMoeda id="p-sal" valor={salario} aoMudar={setSalario} />
-          <p className="mt-1 text-xs text-suave">Base de todos os cálculos. Só você vê esse valor, nem o administrador.</p>
+          <p className="mt-1 text-xs text-suave">
+            Sugerido quando você informa o salário de um novo mês (o salário de cada mês fica no Painel, em Entradas). Só você vê esse valor, nem o administrador.
+          </p>
         </div>
         <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>
         <div className="flex justify-end">

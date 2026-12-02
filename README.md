@@ -51,7 +51,7 @@ npm run dev:emulador
 ```
 
 - O `seed` cria um ADM de teste. O login e a senha estão no topo de `scripts/seed-emulador.mjs`.
-- `testar:regras` verifica 23 situações das regras de segurança. Por exemplo: o ADM não lê salário nem contas, e um usuário pendente não lança contas.
+- `testar:regras` verifica 26 situações das regras de segurança. Por exemplo: o ADM não lê salário nem contas, e um usuário pendente não lança contas.
 - PDFs fictícios para testar a importação: `node scripts/gerar-pdfs-teste.mjs`, que grava os arquivos em `scripts/amostras-pdf/`.
 - Para confirmar o e-mail de um cadastro de teste, abra o link exibido pelo emulador. A lista de links fica em http://127.0.0.1:9099/emulator/v1/projects/demo-gestao/oobCodes.
 
@@ -103,6 +103,12 @@ Para instalar no celular (vale para qualquer uma das opções):
 - Remove o cadastro e o acesso na hora.
 - O login (e-mail e senha) continua no Authentication. Apagá-lo de forma automática exigiria Cloud Functions, que só existem no plano pago (Blaze).
 
+**Entradas do mês (renda)**
+- Todo mês, o Painel pede o **salário daquele mês**, sugerindo o último salário informado.
+- **Entradas extras** (freelance, 13º, venda…) também podem ser lançadas no mês. Elas entram no mês da data informada.
+- A renda do mês (salário + extras) é a base do painel: % usada, disponível, reserva do mês e % de cada categoria.
+- Na projeção, os meses que ainda não têm salário informado usam o último salário informado.
+
 **Data das contas**
 - A data já vem preenchida com o dia do lançamento.
 - A conta entra no mês da data informada: uma compra com data de novembro vai para as contas de novembro.
@@ -142,7 +148,8 @@ Para instalar no celular (vale para qualquer uma das opções):
 ```
 admins/{uid}                       { ativo: true }                       ← criado à mão no console
 usuarios/{uid}                     nome, email, telefone, foto, status, emailVerificado, criadoEm, aprovadoEm, aprovadoPor, motivoRejeicao
-usuarios/{uid}/privado/financeiro  salarioLiquido, metaReservaMensal, metaAnual, limites   ← só o dono lê
+usuarios/{uid}/privado/financeiro  salarioLiquido (referência), metaReservaMensal, metaAnual, limites   ← só o dono lê
+usuarios/{uid}/privado/mes-AAAA-MM salario, extras [{ id, descricao, valor, data }]               ← só o dono lê
 usuarios/{uid}/contas/{id}         descricao, valor, data, competencia (AAAA-MM), categoria, origem, pago, recorrente, parcela, grupoId, importacaoId
 usuarios/{uid}/importacoes/{id}    nomeArquivo, tipo, hash, vencimento, competencia, totalItens, valorTotal
 ```

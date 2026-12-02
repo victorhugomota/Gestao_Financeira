@@ -4,23 +4,28 @@ import { useAuth } from '../contexts/AuthContext'
 import TelaAuth from '../components/TelaAuth'
 import { Aviso, CampoMoeda, Dinheiro } from '../components/ui'
 import { salvarFinanceiro } from '../lib/contas'
-import { arred, brl, mensagemErro, primeiroNome } from '../lib/formato'
+import { salvarSalario } from '../lib/entradas'
+import { arred, brl, competenciaAtual, mensagemErro, nomeMes, primeiroNome } from '../lib/formato'
 
 /** Primeiro acesso depois da aprovação: define a meta de reserva mensal */
 export default function BoasVindas() {
   const { usuario, perfil, financeiro } = useAuth()
-  const salario = financeiro?.salarioLiquido || 0
+  const comp = competenciaAtual()
+  const [salario, setSalario] = useState(financeiro?.salarioLiquido || 0)
   const sugestao = arred(salario * 0.2)
-  const [meta, setMeta] = useState(sugestao)
+  const [meta, setMeta] = useState(arred((financeiro?.salarioLiquido || 0) * 0.2))
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
 
   async function salvar(e) {
     e.preventDefault()
+    if (!salario || salario <= 0) return setErro(`Informe seu salário de ${nomeMes(comp)}.`)
     if (!meta || meta <= 0) return setErro('Informe quanto quer guardar por mês.')
     if (meta >= salario) return setErro(`A meta precisa ser menor que seu salário (${brl(salario)}).`)
     setSalvando(true)
     try {
+      // O salário do mês atual fica registrado nas entradas do mês; a meta por último (libera o app)
+      await salvarSalario(usuario.uid, comp, salario, { atualizarReferencia: true })
       await salvarFinanceiro(usuario.uid, { metaReservaMensal: meta, metaAnual: arred(meta * 12) })
     } catch (err) {
       setErro(mensagemErro(err))
@@ -36,10 +41,15 @@ export default function BoasVindas() {
         </span>
         <h1 className="text-xl font-semibold">Acesso liberado, {primeiroNome(perfil?.nome)}!</h1>
         <p className="mt-2 text-sm text-suave">
-          Quanto você quer guardar por mês? Com essa meta, o app projeta sua reserva do ano e avisa se ela é possível.
+          Confirme seu salário deste mês e diga quanto quer guardar por mês. Com isso, o app projeta sua reserva do ano e avisa se ela é possível.
         </p>
       </div>
       <form onSubmit={salvar} className="mt-6 space-y-4">
+        <div>
+          <label htmlFor="salario-mes" className="rotulo">Salário líquido de {nomeMes(comp)}</label>
+          <CampoMoeda id="salario-mes" valor={salario} aoMudar={setSalario} />
+          <p className="mt-1 text-xs text-suave">Todo mês o app pede o salário daquele mês. Você também pode lançar entradas extras.</p>
+        </div>
         <div>
           <label htmlFor="meta" className="rotulo">Meta de reserva mensal</label>
           <CampoMoeda id="meta" valor={meta} aoMudar={setMeta} autoFocus />

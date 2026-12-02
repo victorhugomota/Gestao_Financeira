@@ -1,21 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Target, TrendingUp, CircleCheck, CircleAlert, Info } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { Aviso, Barra, CampoMoeda, Carregando, Dinheiro, Rosca } from '../components/ui'
-import { useContasIntervalo, salvarFinanceiro } from '../lib/contas'
-import { calcularProjecao } from '../lib/projecao'
+import { salvarFinanceiro } from '../lib/contas'
+import { useProjecao } from '../lib/projecao'
 import { categoria } from '../lib/categorias'
-import { arred, capitalizar, competenciaAtual, mensagemErro, nomeMes, somarMeses } from '../lib/formato'
+import { arred, capitalizar, mensagemErro, nomeMes, pctFino } from '../lib/formato'
 
 const STATUS = {
-  viavel: { cor: 'var(--sucesso)', fundo: 'bg-sucesso-claro', icone: CircleCheck, titulo: 'Meta viável', texto: 'Mantendo o ritmo atual, você alcança a meta em 12 meses.' },
+  viavel: { cor: 'var(--sucesso)', fundo: 'bg-sucesso-claro', icone: CircleCheck, titulo: 'Meta garantida', texto: 'Mantendo o ritmo atual, você alcança a meta em 12 meses.' },
   ajustes: { cor: 'var(--alerta)', fundo: 'bg-alerta-claro', icone: CircleAlert, titulo: 'Quase lá: pede ajustes', texto: 'Com pequenos cortes por mês, a meta fica possível.' },
   inviavel: { cor: 'var(--perigo)', fundo: 'bg-perigo-claro', icone: CircleAlert, titulo: 'Meta difícil no ritmo atual', texto: 'Os gastos previstos não deixam sobra suficiente.' }
 }
 
 export default function Metas() {
   const { usuario, financeiro } = useAuth()
-  const salario = financeiro?.salarioLiquido || 0
   const [metaMensal, setMetaMensal] = useState(financeiro?.metaReservaMensal || 0)
   const [metaAnual, setMetaAnual] = useState(financeiro?.metaAnual || 0)
   const [anualPersonalizada, setAnualPersonalizada] = useState(
@@ -28,14 +27,9 @@ export default function Metas() {
     if (!anualPersonalizada) setMetaAnual(arred(metaMensal * 12))
   }, [metaMensal, anualPersonalizada])
 
-  const compAtual = competenciaAtual()
-  const { contas, carregando } = useContasIntervalo(usuario.uid, somarMeses(compAtual, -3), somarMeses(compAtual, 11))
-
   // A projeção usa os valores digitados (simulação ao vivo, antes de salvar)
-  const p = useMemo(
-    () => calcularProjecao({ salario, metaMensal, metaAnual, contas, compAtual }),
-    [salario, metaMensal, metaAnual, contas, compAtual]
-  )
+  const { projecao: p, carregando } = useProjecao(usuario.uid, financeiro, { metaMensal, metaAnual })
+  const salario = p.salarioPadrao
   const st = STATUS[p.status]
   const alterado = metaMensal !== financeiro?.metaReservaMensal || metaAnual !== financeiro?.metaAnual
   const maiorReserva = Math.max(metaMensal, ...p.meses.map((m) => Math.abs(m.reserva)), 1)
@@ -68,7 +62,7 @@ export default function Metas() {
             <CampoMoeda id="meta-mensal" valor={metaMensal} aoMudar={setMetaMensal} />
             {salario > 0 && (
               <p className="mt-1 text-xs text-suave">
-                {Math.round((metaMensal / salario) * 100)}% do salário · regra 50/30/20 sugere <Dinheiro valor={arred(salario * 0.2)} />
+                {pctFino(metaMensal / salario)} do salário · regra 50/30/20 sugere <Dinheiro valor={arred(salario * 0.2)} />
               </p>
             )}
           </div>
@@ -105,9 +99,10 @@ export default function Metas() {
         <>
           <section className={`cartao border-0 ${st.fundo}`} aria-label="Resultado da projeção">
             <div className="flex flex-col items-center gap-5 sm:flex-row">
+              {/* O anel vai até 100%: o que passar da meta aparece em reais ao lado */}
               <Rosca progresso={p.progresso} cor={st.cor} tamanho={140}>
-                <span className="text-3xl font-bold tabular-nums" style={{ color: st.cor }}>{Math.round(p.progresso * 100)}%</span>
-                <span className="text-xs text-suave">da meta</span>
+                <span className="text-3xl font-bold tabular-nums" style={{ color: st.cor }}>{Math.min(100, Math.max(0, Math.round(p.progresso * 100)))}%</span>
+                <span className="text-xs text-suave">{p.progresso >= 1 ? 'meta garantida' : 'da meta'}</span>
               </Rosca>
               <div className="flex-1 space-y-2">
                 <p className="flex items-center gap-2 text-lg font-semibold" style={{ color: st.cor }}>
@@ -117,6 +112,13 @@ export default function Metas() {
                 <p className="text-sm">
                   Reserva prevista em 12 meses: <strong><Dinheiro valor={p.total} /></strong> de <Dinheiro valor={p.metaAnual} />.
                 </p>
+                {p.excedente > 0 && (
+                  <p className="text-sm">
+                    Sobram <strong><Dinheiro valor={p.excedente} /></strong> além da meta
+                    {p.progresso >= 2 && <> ({Math.floor(p.progresso).toLocaleString('pt-BR')} vezes a meta). Que tal aumentar a reserva mensal?</>}
+                    {p.progresso < 2 && '.'}
+                  </p>
+                )}
                 {p.status !== 'viavel' && (
                   <p className="text-sm">
                     Para chegar lá, reduza cerca de <strong><Dinheiro valor={p.corteMensal} /></strong> por mês
@@ -133,11 +135,15 @@ export default function Metas() {
             </div>
           </section>
 
-          {p.poucosDados && (
+          {p.semGastos ? (
+            <Aviso tipo="alerta">
+              Você ainda não lançou nenhum gasto, então a projeção considera que toda a renda sobra. Adicione suas contas ou importe uma fatura para uma previsão realista.
+            </Aviso>
+          ) : p.poucosDados ? (
             <Aviso tipo="info">
               Ainda há pouco histórico. Por enquanto, a projeção usa os gastos variáveis deste mês como média. Ela fica mais precisa a cada mês lançado.
             </Aviso>
-          )}
+          ) : null}
 
           <section className="cartao" aria-label="Projeção mês a mês">
             <div className="mb-3 flex items-center gap-2">
@@ -179,7 +185,12 @@ export default function Metas() {
           <section className="cartao text-sm text-suave" aria-label="Como a projeção é calculada">
             <p className="mb-2 flex items-center gap-2 font-medium text-texto"><Info className="size-4" aria-hidden /> Como calculamos</p>
             <ul className="list-disc space-y-1 pl-5">
-              <li>Salário líquido: <Dinheiro valor={salario} /> por mês.</li>
+              <li>Renda de cada mês: o salário informado naquele mês mais as entradas extras lançadas nele.</li>
+              {p.mesesSemSalario > 0 && (
+                <li>
+                  Meses ainda sem salário informado ({p.mesesSemSalario}) usam o último salário informado: <Dinheiro valor={salario} />.
+                </li>
+              )}
               <li>Contas fixas e parcelas já lançadas entram no mês em que vencem.</li>
               <li>Gastos variáveis previstos: média dos últimos 3 meses (<Dinheiro valor={p.mediaVariavel} />/mês).</li>
               <li>Se um mês já tiver mais gastos lançados do que o previsto, vale o valor lançado.</li>

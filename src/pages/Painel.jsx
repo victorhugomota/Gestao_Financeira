@@ -1,31 +1,78 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Receipt, FileUp, PiggyBank, TrendingUp, Plus } from 'lucide-react'
+import { ChevronRight, Receipt, FileUp, PiggyBank, TrendingUp, Plus, Wallet, Pencil, Banknote, CircleCheck } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { usePreferencias } from '../contexts/PreferenciasContext'
 import { useLayout } from '../components/Layout'
-import { Barra, Carregando, Dinheiro, Rosca, Vazio, corDoUso } from '../components/ui'
+import { Aviso, Barra, CampoMoeda, Carregando, Dinheiro, Rosca, Vazio, corDoUso } from '../components/ui'
 import { ItemConta } from './Contas'
 import { categoria } from '../lib/categorias'
-import { somar, useContasDoMes, useContasIntervalo } from '../lib/contas'
-import { calcularProjecao } from '../lib/projecao'
-import { arred, competenciaAtual, nomeMes, primeiroNome, somarMeses } from '../lib/formato'
+import { somar, useContasDoMes } from '../lib/contas'
+import { salvarSalario, totalExtras, useEntradasDoMes } from '../lib/entradas'
+import { useProjecao } from '../lib/projecao'
+import { arred, competenciaAtual, formatarData, mensagemErro, nomeMes, pctFino, primeiroNome } from '../lib/formato'
+
+/** Pede o salário do mês quando ele ainda não foi informado */
+function InformarSalario({ comp }) {
+  const { usuario, financeiro } = useAuth()
+  const [valor, setValor] = useState(financeiro?.salarioLiquido || 0)
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+
+  async function confirmar(e) {
+    e.preventDefault()
+    if (!valor || valor <= 0) return setErro('Informe o salário do mês.')
+    setSalvando(true)
+    try {
+      await salvarSalario(usuario.uid, comp, valor, { atualizarReferencia: comp >= competenciaAtual() })
+    } catch (err) {
+      setErro(mensagemErro(err))
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <form onSubmit={confirmar} className="cartao border-primaria bg-primaria-clara/40" aria-label="Informar salário do mês">
+      <div className="flex items-start gap-3">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primaria text-sobre-primaria">
+          <Banknote className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold">Qual é o seu salário em {nomeMes(comp)}?</h2>
+          <p className="text-sm text-suave">Informe o salário líquido deste mês. Ele é a base dos cálculos do mês.</p>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <CampoMoeda id="salario-mes" valor={valor} aoMudar={setValor} className="sm:max-w-56" />
+        <button className="btn-primario" disabled={salvando}>
+          <CircleCheck className="size-4" aria-hidden /> {salvando ? 'Salvando…' : 'Confirmar salário'}
+        </button>
+      </div>
+      {financeiro?.salarioLiquido > 0 && <p className="mt-1 text-xs text-suave">Sugestão: o último salário informado.</p>}
+      <Aviso tipo="erro" className="mt-2">{erro}</Aviso>
+    </form>
+  )
+}
 
 export default function Painel() {
   const { usuario, perfil, financeiro } = useAuth()
   const { mes } = usePreferencias()
-  const { abrirConta } = useLayout()
+  const { abrirConta, abrirEntrada } = useLayout()
   const { contas, carregando } = useContasDoMes(usuario.uid, mes)
+  const { mes: entradasMes, carregando: carregandoEntradas } = useEntradasDoMes(usuario.uid, mes)
 
-  const salario = financeiro?.salarioLiquido || 0
+  const salarioMes = entradasMes.salario
+  const extras = entradasMes.extras
+  const somaExtras = totalExtras(entradasMes)
+  const renda = arred((salarioMes || 0) + somaExtras)
   const metaMensal = financeiro?.metaReservaMensal || 0
   const limites = financeiro?.limites || {}
   const gastos = somar(contas)
-  const disponivel = arred(salario - gastos)
-  const uso = salario > 0 ? gastos / salario : 0
+  const disponivel = arred(renda - gastos)
+  const uso = renda > 0 ? gastos / renda : gastos > 0 ? 1 : 0
   const pagas = somar(contas.filter((c) => c.pago))
 
-  // Gastos por categoria, com % do salário (ou do limite, se definido)
+  // Gastos por categoria, com % da renda do mês (ou do limite, se definido)
   const categorias = useMemo(() => {
     const mapa = {}
     for (const c of contas) mapa[c.categoria] = (mapa[c.categoria] || 0) + c.valor
@@ -37,42 +84,37 @@ export default function Painel() {
           ...categoria(id),
           valor: arred(valor),
           limite,
-          doSalario: salario > 0 ? valor / salario : 0,
+          daRenda: renda > 0 ? valor / renda : 0,
           doLimite: limite > 0 ? valor / limite : null
         }
       })
       .sort((a, b) => b.valor - a.valor)
-  }, [contas, limites, salario])
+  }, [contas, limites, renda])
 
-  // Resumo da projeção anual
-  const compAtual = competenciaAtual()
-  const intervalo = useContasIntervalo(usuario.uid, somarMeses(compAtual, -3), somarMeses(compAtual, 11))
-  const projecao = useMemo(
-    () =>
-      calcularProjecao({
-        salario,
-        metaMensal,
-        metaAnual: financeiro?.metaAnual,
-        contas: intervalo.contas,
-        compAtual
-      }),
-    [salario, metaMensal, financeiro?.metaAnual, intervalo.contas, compAtual]
-  )
+  const { projecao, carregando: carregandoProjecao } = useProjecao(usuario.uid, financeiro)
 
   const reservaOk = disponivel >= metaMensal
   const corStatus = { viavel: 'var(--sucesso)', ajustes: 'var(--alerta)', inviavel: 'var(--perigo)' }[projecao.status]
-  const textoStatus = { viavel: 'Meta anual viável', ajustes: 'Meta anual pede ajustes', inviavel: 'Meta anual em risco' }[projecao.status]
+  const textoStatus = { viavel: 'Meta anual garantida', ajustes: 'Meta anual pede ajustes', inviavel: 'Meta anual em risco' }[projecao.status]
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-suave lg:hidden">Olá, {primeiroNome(perfil?.nome)}</p>
 
-      {/* Resumo do mês: % do salário usado */}
+      {!carregandoEntradas && salarioMes == null && <InformarSalario key={mes} comp={mes} />}
+
+      {/* Resumo do mês: % da renda usada */}
       <section className="cartao p-5" aria-label="Resumo do mês">
         <div className="flex flex-col items-center gap-5 sm:flex-row">
           <Rosca progresso={uso} cor={corDoUso(uso)} tamanho={148} espessura={15}>
-            <span className="text-3xl font-bold tabular-nums">{Math.round(uso * 100)}%</span>
-            <span className="text-xs text-suave">do salário</span>
+            {renda > 0 ? (
+              <>
+                <span className="text-3xl font-bold tabular-nums">{uso > 9.99 ? '999+' : Math.round(uso * 100)}%</span>
+                <span className="text-xs text-suave">da renda</span>
+              </>
+            ) : (
+              <span className="px-4 text-xs text-suave">Sem entradas neste mês</span>
+            )}
           </Rosca>
           <div className="w-full flex-1 space-y-3">
             <div>
@@ -83,8 +125,8 @@ export default function Painel() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-elevado p-3">
-                <p className="text-xs text-suave">Salário líquido</p>
-                <p className="font-semibold"><Dinheiro valor={salario} /></p>
+                <p className="text-xs text-suave">Entradas do mês</p>
+                <p className="font-semibold text-sucesso"><Dinheiro valor={renda} /></p>
               </div>
               <div className="rounded-xl bg-elevado p-3">
                 <p className="text-xs text-suave">Gastos do mês</p>
@@ -98,6 +140,60 @@ export default function Painel() {
             )}
           </div>
         </div>
+      </section>
+
+      {/* Entradas do mês: salário + extras */}
+      <section className="cartao" aria-label="Entradas do mês">
+        <div className="mb-2 flex items-center gap-2">
+          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-sucesso-claro text-sucesso">
+            <Wallet className="size-4" aria-hidden />
+          </span>
+          <h2 className="flex-1 font-semibold">Entradas de {nomeMes(mes, { ano: false })}</h2>
+          <button className="btn h-9 text-sm" onClick={() => abrirEntrada({ tipo: 'extra', comp: mes })}>
+            <Plus className="size-4" aria-hidden /> Entrada extra
+          </button>
+        </div>
+        <ul className="divide-y divide-borda">
+          <li>
+            <button
+              className="flex w-full items-center gap-3 py-2.5 text-left"
+              onClick={() => abrirEntrada({ tipo: 'salario', comp: mes, valor: salarioMes ?? undefined })}
+            >
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-sucesso-claro text-sucesso">
+                <Banknote className="size-5" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">Salário</span>
+                <span className="text-xs text-suave">{salarioMes == null ? 'Ainda não informado' : 'Salário líquido do mês'}</span>
+              </span>
+              {salarioMes == null ? (
+                <span className="text-sm font-medium text-primaria">Informar</span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-sucesso"><Dinheiro valor={salarioMes} /></span>
+                  <Pencil className="size-4 text-suave" aria-label="Editar salário" />
+                </span>
+              )}
+            </button>
+          </li>
+          {extras.map((x) => (
+            <li key={x.id}>
+              <button className="flex w-full items-center gap-3 py-2.5 text-left" onClick={() => abrirEntrada({ tipo: 'extra', comp: mes, ...x })}>
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-sucesso-claro text-sucesso">
+                  <Plus className="size-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{x.descricao}</span>
+                  <span className="text-xs text-suave">Entrada extra · {formatarData(x.data, { ano: false })}</span>
+                </span>
+                <span className="text-sm font-semibold text-sucesso"><Dinheiro valor={x.valor} /></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {extras.length > 0 && (
+          <p className="mt-1 text-right text-xs text-suave">Extras: <Dinheiro valor={somaExtras} /></p>
+        )}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -117,7 +213,11 @@ export default function Painel() {
             <Barra progresso={metaMensal > 0 ? disponivel / metaMensal : 0} cor={reservaOk ? 'var(--sucesso)' : 'var(--alerta)'} />
           </div>
           <p className={`mt-2 text-sm ${reservaOk ? 'text-sucesso' : 'text-alerta'}`}>
-            {reservaOk ? 'Dentro da meta — continue assim.' : <>Faltam <Dinheiro valor={arred(metaMensal - disponivel)} /> para a meta deste mês.</>}
+            {renda === 0
+              ? 'Informe o salário do mês para calcular a reserva.'
+              : reservaOk
+                ? 'Dentro da meta. Continue assim.'
+                : <>Faltam <Dinheiro valor={arred(metaMensal - disponivel)} /> para a meta deste mês.</>}
           </p>
         </section>
 
@@ -130,20 +230,22 @@ export default function Painel() {
             <h2 className="flex-1 font-semibold">Projeção de 12 meses</h2>
             <ChevronRight className="size-5 text-suave" aria-hidden />
           </div>
-          {intervalo.carregando ? (
+          {carregandoProjecao ? (
             <Carregando className="py-3" />
           ) : (
             <>
               <div className="flex items-baseline justify-between gap-2">
                 <p className="text-sm font-medium" style={{ color: corStatus }}>{textoStatus}</p>
-                <p className="font-semibold tabular-nums">{Math.round(projecao.progresso * 100)}%</p>
+                <p className="font-semibold tabular-nums">{Math.min(100, Math.round(projecao.progresso * 100))}%</p>
               </div>
               <div className="mt-2">
                 <Barra progresso={projecao.progresso} cor={corStatus} />
               </div>
               <p className="mt-2 text-sm text-suave">
                 Previsão: <Dinheiro valor={projecao.total} /> de <Dinheiro valor={projecao.metaAnual} />
+                {projecao.excedente > 0 && <> · <span className="text-sucesso"><Dinheiro valor={projecao.excedente} /> além da meta</span></>}
               </p>
+              {projecao.semGastos && <p className="mt-1 text-xs text-suave">Sem gastos lançados ainda: a previsão ainda não desconta despesas.</p>}
             </>
           )}
         </Link>
@@ -152,13 +254,13 @@ export default function Painel() {
       {/* Gastos por categoria (envelopes) */}
       <section className="cartao" aria-label="Gastos por categoria">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">Para onde vai seu salário</h2>
+          <h2 className="font-semibold">Para onde vai sua renda</h2>
           <Link to="/configuracoes#limites" className="text-sm font-medium text-primaria hover:underline">Limites</Link>
         </div>
         {carregando ? (
           <Carregando />
         ) : categorias.length === 0 ? (
-          <Vazio icone={Receipt} titulo="Nenhuma conta neste mês" texto="Adicione suas contas para ver quanto cada categoria pesa no salário.">
+          <Vazio icone={Receipt} titulo="Nenhuma conta neste mês" texto="Adicione suas contas para ver quanto cada categoria pesa na renda do mês.">
             <div className="flex flex-wrap justify-center gap-2">
               <button className="btn-primario" onClick={() => abrirConta()}><Plus className="size-4" aria-hidden /> Adicionar conta</button>
               <Link to="/importar" className="btn"><FileUp className="size-4" aria-hidden /> Importar PDF</Link>
@@ -167,7 +269,7 @@ export default function Painel() {
         ) : (
           <ul className="space-y-3.5">
             {categorias.map((c) => {
-              const p = c.doLimite ?? c.doSalario
+              const p = c.doLimite ?? c.daRenda
               const cor = c.doLimite != null ? corDoUso(c.doLimite) : c.cor
               return (
                 <li key={c.id}>
@@ -183,11 +285,13 @@ export default function Painel() {
                       <p className="text-xs text-suave">
                         {c.limite > 0 ? (
                           <>
-                            {Math.round(c.doLimite * 100)}% do limite de <Dinheiro valor={c.limite} />
+                            {pctFino(c.doLimite)} do limite de <Dinheiro valor={c.limite} />
                             {c.valor > c.limite && <span className="font-medium text-perigo"> · estourou</span>}
                           </>
+                        ) : renda > 0 ? (
+                          <>{pctFino(c.daRenda)} da renda do mês</>
                         ) : (
-                          <>{(c.doSalario * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do salário</>
+                          'Informe as entradas do mês para ver a porcentagem'
                         )}
                       </p>
                     </div>
