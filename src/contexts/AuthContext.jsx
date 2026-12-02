@@ -105,7 +105,7 @@ export function AuthProvider({ children }) {
     if (!emailVerificado) return 'verificar-email'
     if (perfil.status === 'rejeitado') return 'rejeitado'
     if (perfil.status !== 'aprovado') return 'aguardando'
-    if (financeiro?.metaReservaMensal == null) return 'boas-vindas'
+    if (financeiro?.metaReservaMensal == null && financeiro?.metaPercentual == null) return 'boas-vindas'
     return 'app'
   }, [usuario, ehAdmin, perfil, financeiro, emailVerificado, cadastrando])
 

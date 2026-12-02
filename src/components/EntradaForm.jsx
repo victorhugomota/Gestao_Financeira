@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { Aviso, CampoMoeda, Modal } from './ui'
 import { excluirExtra, removerSalario, salvarExtra, salvarSalario } from '../lib/entradas'
-import { competenciaAtual, competenciaDe, hojeISO, mensagemErro, nomeMes } from '../lib/formato'
+import { brl, competenciaAtual, competenciaDe, hojeISO, mensagemErro, nomeMes } from '../lib/formato'
 
 /**
  * Formulário de entrada do mês.
@@ -28,14 +28,16 @@ export default function EntradaForm({ entrada, aoFechar }) {
     setErro('')
     setConfirmarExclusao(false)
     if (entrada.tipo === 'salario') {
-      setValor(entrada.valor ?? financeiro?.salarioLiquido ?? 0)
+      // Sem previsão: o salário do mês começa vazio (o último salário fica como atalho)
+      setValor(entrada.valor ?? 0)
     } else {
       setValor(entrada.valor || 0)
       setDescricao(entrada.descricao || '')
       // Nova entrada: hoje, se estiver vendo o mês atual; senão, o dia 1º do mês que está sendo visto
       setData(entrada.data || (entrada.comp && entrada.comp !== competenciaAtual() ? `${entrada.comp}-01` : hojeISO()))
     }
-  }, [entrada, financeiro?.salarioLiquido])
+  }, [entrada])
+  const ultimoSalario = financeiro?.salarioLiquido || 0
 
   const compData = competenciaDe(data)
 
@@ -85,6 +87,11 @@ export default function EntradaForm({ entrada, aoFechar }) {
         <div>
           <label htmlFor="ef-valor" className="rotulo">{ehSalario ? 'Salário líquido do mês' : 'Valor'}</label>
           <CampoMoeda id="ef-valor" valor={valor} aoMudar={setValor} autoFocus className="h-14 text-2xl font-semibold" />
+          {ehSalario && ultimoSalario > 0 && valor !== ultimoSalario && (
+            <button type="button" className="mt-2 text-xs font-medium text-primaria hover:underline" onClick={() => setValor(ultimoSalario)}>
+              Usar o último salário informado ({brl(ultimoSalario)})
+            </button>
+          )}
         </div>
 
         {!ehSalario && (

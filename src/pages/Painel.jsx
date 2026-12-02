@@ -9,13 +9,15 @@ import { ItemConta } from './Contas'
 import { categoria } from '../lib/categorias'
 import { somar, useContasDoMes } from '../lib/contas'
 import { salvarSalario, totalExtras, useEntradasDoMes } from '../lib/entradas'
-import { useProjecao } from '../lib/projecao'
-import { arred, competenciaAtual, formatarData, mensagemErro, nomeMes, pctFino, primeiroNome } from '../lib/formato'
+import { useMetasAno } from '../lib/metas'
+import { configMeta, metaDoMes } from '../lib/calculoMetas'
+import { arred, brl, competenciaAtual, formatarData, mensagemErro, nomeMes, pctFino, primeiroNome } from '../lib/formato'
 
 /** Pede o salário do mês quando ele ainda não foi informado */
 function InformarSalario({ comp }) {
   const { usuario, financeiro } = useAuth()
-  const [valor, setValor] = useState(financeiro?.salarioLiquido || 0)
+  const [valor, setValor] = useState(0)
+  const ultimo = financeiro?.salarioLiquido || 0
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
 
@@ -39,7 +41,7 @@ function InformarSalario({ comp }) {
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">Qual é o seu salário em {nomeMes(comp)}?</h2>
-          <p className="text-sm text-suave">Informe o salário líquido deste mês. Ele é a base dos cálculos do mês.</p>
+          <p className="text-sm text-suave">Enquanto não for informado, o salário deste mês conta como R$ 0 nos cálculos.</p>
         </div>
       </div>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -48,7 +50,11 @@ function InformarSalario({ comp }) {
           <CircleCheck className="size-4" aria-hidden /> {salvando ? 'Salvando…' : 'Confirmar salário'}
         </button>
       </div>
-      {financeiro?.salarioLiquido > 0 && <p className="mt-1 text-xs text-suave">Sugestão: o último salário informado.</p>}
+      {ultimo > 0 && valor !== ultimo && (
+        <button type="button" className="mt-2 text-xs font-medium text-primaria hover:underline" onClick={() => setValor(ultimo)}>
+          Usar o último salário informado ({brl(ultimo)})
+        </button>
+      )}
       <Aviso tipo="erro" className="mt-2">{erro}</Aviso>
     </form>
   )
@@ -65,7 +71,8 @@ export default function Painel() {
   const extras = entradasMes.extras
   const somaExtras = totalExtras(entradasMes)
   const renda = arred((salarioMes || 0) + somaExtras)
-  const metaMensal = financeiro?.metaReservaMensal || 0
+  const config = configMeta(financeiro)
+  const metaMensal = metaDoMes(config, renda)
   const limites = financeiro?.limites || {}
   const gastos = somar(contas)
   const disponivel = arred(renda - gastos)
@@ -91,11 +98,12 @@ export default function Painel() {
       .sort((a, b) => b.valor - a.valor)
   }, [contas, limites, renda])
 
-  const { projecao, carregando: carregandoProjecao } = useProjecao(usuario.uid, financeiro)
+  const anoAtual = Number(competenciaAtual().slice(0, 4))
+  const { metas, carregando: carregandoMetas } = useMetasAno(usuario.uid, { financeiro, perfil, ano: anoAtual })
 
   const reservaOk = disponivel >= metaMensal
-  const corStatus = { viavel: 'var(--sucesso)', ajustes: 'var(--alerta)', inviavel: 'var(--perigo)' }[projecao.status]
-  const textoStatus = { viavel: 'Meta anual garantida', ajustes: 'Meta anual pede ajustes', inviavel: 'Meta anual em risco' }[projecao.status]
+  const corStatus = { viavel: 'var(--sucesso)', ajustes: 'var(--alerta)', inviavel: 'var(--perigo)', 'sem-dados': 'var(--suave)' }[metas.status]
+  const textoStatus = { viavel: 'No caminho da meta', ajustes: 'Quase lá: pede ajustes', inviavel: 'Meta em risco', 'sem-dados': 'Informe o salário do mês' }[metas.status]
 
   return (
     <div className="space-y-4">
@@ -209,6 +217,9 @@ export default function Painel() {
             <p className="text-sm text-suave">Sobra prevista</p>
             <p className="font-semibold"><Dinheiro valor={Math.max(0, disponivel)} /> <span className="text-sm font-normal text-suave">de <Dinheiro valor={metaMensal} /></span></p>
           </div>
+          <div className="text-xs text-suave">
+            Meta do mês: {config.tipo === 'percentual' ? `${config.percentual}% da renda do mês` : 'valor fixo'}
+          </div>
           <div className="mt-2">
             <Barra progresso={metaMensal > 0 ? disponivel / metaMensal : 0} cor={reservaOk ? 'var(--sucesso)' : 'var(--alerta)'} />
           </div>
@@ -221,31 +232,32 @@ export default function Painel() {
           </p>
         </section>
 
-        {/* Projeção anual */}
-        <Link to="/metas" className="cartao block transition hover:border-primaria" aria-label="Ver projeção anual">
+        {/* Meta do ano */}
+        <Link to="/metas" className="cartao block transition hover:border-primaria" aria-label="Ver metas do ano">
           <div className="mb-3 flex items-center gap-2">
             <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primaria-clara text-primaria">
               <TrendingUp className="size-4" aria-hidden />
             </span>
-            <h2 className="flex-1 font-semibold">Projeção de 12 meses</h2>
+            <h2 className="flex-1 font-semibold">Meta de {anoAtual}</h2>
             <ChevronRight className="size-5 text-suave" aria-hidden />
           </div>
-          {carregandoProjecao ? (
+          {carregandoMetas ? (
             <Carregando className="py-3" />
           ) : (
             <>
               <div className="flex items-baseline justify-between gap-2">
                 <p className="text-sm font-medium" style={{ color: corStatus }}>{textoStatus}</p>
-                <p className="font-semibold tabular-nums">{Math.min(100, Math.round(projecao.progresso * 100))}%</p>
+                <p className="text-sm text-suave">meta <Dinheiro valor={metas.metaAno} /></p>
               </div>
               <div className="mt-2">
-                <Barra progresso={projecao.progresso} cor={corStatus} />
+                <Barra progresso={metas.progressoPrevisto} cor={corStatus} />
               </div>
               <p className="mt-2 text-sm text-suave">
-                Previsão: <Dinheiro valor={projecao.total} /> de <Dinheiro valor={projecao.metaAnual} />
-                {projecao.excedente > 0 && <> · <span className="text-sucesso"><Dinheiro valor={projecao.excedente} /> além da meta</span></>}
+                Previsão até dezembro: <strong className="text-texto"><Dinheiro valor={metas.previsaoAno} /></strong>
               </p>
-              {projecao.semGastos && <p className="mt-1 text-xs text-suave">Sem gastos lançados ainda: a previsão ainda não desconta despesas.</p>}
+              {metas.status !== 'viavel' && metas.status !== 'sem-dados' && metas.mesesRestantes > 0 && (
+                <p className="mt-1 text-xs text-suave">Guarde <Dinheiro valor={metas.necessarioPorMes} /> por mês para fechar a meta.</p>
+              )}
             </>
           )}
         </Link>

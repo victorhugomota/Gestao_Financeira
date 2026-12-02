@@ -2,18 +2,17 @@ import { useRef, useState } from 'react'
 import { Camera, Trash2, KeyRound, ShieldCheck } from 'lucide-react'
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, updateProfile } from 'firebase/auth'
 import { useAuth } from '../contexts/AuthContext'
-import { Avatar, Aviso, CampoMoeda, CampoSenha } from '../components/ui'
+import { Avatar, Aviso, CampoSenha } from '../components/ui'
 import { comprimirImagem } from '../lib/imagem'
-import { salvarFinanceiro, salvarPerfil } from '../lib/contas'
+import { salvarPerfil } from '../lib/contas'
 import { formatarTelefone } from '../lib/cadastro'
 import { mensagemErro } from '../lib/formato'
 
 export default function Perfil() {
-  const { usuario, perfil, financeiro } = useAuth()
+  const { usuario, perfil } = useAuth()
   const arquivo = useRef(null)
   const [nome, setNome] = useState(perfil?.nome || '')
   const [telefone, setTelefone] = useState(perfil?.telefone || '')
-  const [salario, setSalario] = useState(financeiro?.salarioLiquido || 0)
   const [msg, setMsg] = useState({ tipo: 'info', texto: '' })
   const [msgFoto, setMsgFoto] = useState({ tipo: 'info', texto: '' })
   const [salvando, setSalvando] = useState(false)
@@ -43,12 +42,10 @@ export default function Perfil() {
   async function salvar(e) {
     e.preventDefault()
     if (!nome.trim()) return setMsg({ tipo: 'erro', texto: 'Informe seu nome.' })
-    if (!salario) return setMsg({ tipo: 'erro', texto: 'Informe o salário líquido.' })
     setSalvando(true)
     try {
       await Promise.all([
         salvarPerfil(usuario.uid, { nome: nome.trim(), telefone: telefone.trim() }),
-        salvarFinanceiro(usuario.uid, { salarioLiquido: salario }),
         updateProfile(usuario, { displayName: nome.trim() })
       ])
       setMsg({ tipo: 'sucesso', texto: 'Dados salvos.' })
@@ -100,13 +97,9 @@ export default function Perfil() {
           <span className="rotulo">E-mail</span>
           <p className="text-sm">{perfil?.email}</p>
         </div>
-        <div>
-          <label htmlFor="p-sal" className="rotulo">Salário de referência</label>
-          <CampoMoeda id="p-sal" valor={salario} aoMudar={setSalario} />
-          <p className="mt-1 text-xs text-suave">
-            Sugerido quando você informa o salário de um novo mês (o salário de cada mês fica no Painel, em Entradas). Só você vê esse valor, nem o administrador.
-          </p>
-        </div>
+        <p className="rounded-xl bg-elevado px-3 py-2 text-xs text-suave">
+          O salário é informado mês a mês no Painel, em "Entradas do mês". Só você vê esses valores, nem o administrador.
+        </p>
         <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>
         <div className="flex justify-end">
           <button className="btn-primario" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>

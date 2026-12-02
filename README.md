@@ -104,10 +104,9 @@ Para instalar no celular (vale para qualquer uma das opções):
 - O login (e-mail e senha) continua no Authentication. Apagá-lo de forma automática exigiria Cloud Functions, que só existem no plano pago (Blaze).
 
 **Entradas do mês (renda)**
-- Todo mês, o Painel pede o **salário daquele mês**, sugerindo o último salário informado.
-- **Entradas extras** (freelance, 13º, venda…) também podem ser lançadas no mês. Elas entram no mês da data informada.
-- A renda do mês (salário + extras) é a base do painel: % usada, disponível, reserva do mês e % de cada categoria.
-- Na projeção, os meses que ainda não têm salário informado usam o último salário informado.
+- O salário de cada mês é **R$ 0 até você informar** o valor daquele mês. O Painel pede o salário do mês e oferece o atalho "usar o último salário informado".
+- **Entradas extras** (freelance, 13º, venda…) entram no mês da data informada.
+- Renda do mês = salário do mês + extras. É a base do painel: % usada, disponível, reserva e % de cada categoria.
 
 **Data das contas**
 - A data já vem preenchida com o dia do lançamento.
@@ -127,15 +126,15 @@ Para instalar no celular (vale para qualquer uma das opções):
 - PDFs com senha são aceitos (a senha não é salva).
 - PDFs escaneados, que são só imagem, precisam ser preenchidos à mão.
 
-**Projeção de 12 meses**
-- Para cada mês, o gasto previsto é o maior valor entre:
-  - o que já está lançado no mês;
-  - as contas fixas e parcelas já lançadas, mais a média dos gastos variáveis dos últimos 3 meses.
-- O resultado é comparado com a meta anual:
-  - ≥ 100%: viável;
-  - 80–99%: pede ajustes;
-  - abaixo de 80%: em risco.
-- Quando a meta não fecha, o app sugere quanto cortar por mês e em qual categoria.
+**Metas**
+- **Meta mensal**: valor fixo (ex.: R$ 800) ou **% da renda** (ex.: 20%). Na meta em %, a meta de cada mês acompanha o salário informado naquele mês.
+- **Meta do ano** = soma das metas dos meses do ano, a partir do mês em que a conta foi criada.
+- **Já guardado** = soma das reservas (renda − gastos) dos meses que já terminaram.
+- **Previsão até dezembro** = já guardado + mês atual e meses futuros:
+  - mês com salário informado: renda − gastos previstos (fixos e parcelas lançados + média dos variáveis);
+  - mês sem salário informado: o seu ritmo (média do que você guardou nos últimos meses fechados). Nenhum salário é inventado.
+- Situação: previsão ≥ meta → no caminho; 80–99% → pede ajustes; abaixo → em risco, com quanto guardar por mês até dezembro e o maior gasto variável.
+- A tela de Metas simula a meta antes de salvar e mostra o ano atual ou o próximo.
 
 **Painel**
 - Anel com a porcentagem do salário já usada no mês.
@@ -148,7 +147,7 @@ Para instalar no celular (vale para qualquer uma das opções):
 ```
 admins/{uid}                       { ativo: true }                       ← criado à mão no console
 usuarios/{uid}                     nome, email, telefone, foto, status, emailVerificado, criadoEm, aprovadoEm, aprovadoPor, motivoRejeicao
-usuarios/{uid}/privado/financeiro  salarioLiquido (referência), metaReservaMensal, metaAnual, limites   ← só o dono lê
+usuarios/{uid}/privado/financeiro  metaTipo (valor|percentual), metaReservaMensal, metaPercentual, limites, salarioLiquido (último informado, só sugestão)   ← só o dono lê
 usuarios/{uid}/privado/mes-AAAA-MM salario, extras [{ id, descricao, valor, data }]               ← só o dono lê
 usuarios/{uid}/contas/{id}         descricao, valor, data, competencia (AAAA-MM), categoria, origem, pago, recorrente, parcela, grupoId, importacaoId
 usuarios/{uid}/importacoes/{id}    nomeArquivo, tipo, hash, vencimento, competencia, totalItens, valorTotal

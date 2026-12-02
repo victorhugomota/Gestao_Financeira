@@ -54,10 +54,10 @@ export function useEntradasIntervalo(uid, inicio, fim) {
 
 export const totalExtras = (mes) => arred((mes?.extras || []).reduce((t, e) => t + (Number(e.valor) || 0), 0))
 
-/** Renda do mês = salário informado (ou o padrão, se ainda não informado) + extras */
-export const rendaDoMes = (mes, salarioPadrao = 0) => arred((mes?.salario ?? salarioPadrao) + totalExtras(mes))
+/** Renda do mês = salário informado naquele mês (sem informar, R$ 0) + extras */
+export const rendaDoMes = (mes) => arred((typeof mes?.salario === 'number' ? mes.salario : 0) + totalExtras(mes))
 
-/** Grava o salário de um mês. O salário do mês atual vira o "salário de referência" sugerido nos próximos meses. */
+/** Grava o salário de um mês. Guarda também o "último salário informado", usado só como sugestão de preenchimento. */
 export async function salvarSalario(uid, comp, valor, { atualizarReferencia = false } = {}) {
   await setDoc(refMes(uid, comp), { salario: valor, atualizadoEm: serverTimestamp() }, { merge: true })
   if (atualizarReferencia) {
