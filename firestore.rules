@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function ehDono(uid) { return logado() && request.auth.uid == uid; }
+    function ehAdmin() {
+      return logado() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    // Usuário só acessa os dados financeiros depois de verificar o e-mail E ser aprovado pelo ADM
+    function aprovado(uid) {
+      return request.auth.token.email_verified == true &&
+        get(/databases/$(database)/documents/usuarios/$(uid)).data.status == 'aprovado';
+    }
+    function camposAlterados() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Lista de administradores: criada manualmente no console
+    match /admins/{uid} {
+      allow read: if ehDono(uid);
+      allow write: if false;
+    }
+
+    // Dados cadastrais (o ADM vê e edita apenas campos não sensíveis)
+    match /usuarios/{uid} {
+      allow read: if ehDono(uid) || ehAdmin();
+      allow create: if ehDono(uid)
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if
+        (ehDono(uid) && !camposAlterados().hasAny(['status', 'aprovadoEm', 'aprovadoPor', 'motivoRejeicao', 'email']))
+        || (ehAdmin() && camposAlterados().hasOnly(['nome', 'telefone', 'status', 'aprovadoEm', 'aprovadoPor', 'motivoRejeicao']));
+      allow delete: if ehAdmin();
+
+      // Salário, metas e limites: somente o próprio usuário (nem o ADM lê)
+      match /privado/{doc} {
+        allow read, write: if ehDono(uid);
+      }
+      // Contas e importações: somente o próprio usuário, depois de aprovado
+      match /contas/{id} {
+        allow read, write: if ehDono(uid) && aprovado(uid);
+      }
+      match /importacoes/{id} {
+        allow read, write: if ehDono(uid) && aprovado(uid);
+      }
+    }
+  }
+}

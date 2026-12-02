@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-elevado: var(--elevado);
+  --color-texto: var(--texto);
+  --color-suave: var(--suave);
+  --color-borda: var(--borda);
+  --color-primaria: var(--primaria);
+  --color-primaria-forte: var(--primaria-forte);
+  --color-primaria-clara: var(--primaria-clara);
+  --color-sobre-primaria: var(--sobre-primaria);
+  --color-perigo: var(--perigo);
+  --color-perigo-claro: var(--perigo-claro);
+  --color-alerta: var(--alerta);
+  --color-alerta-claro: var(--alerta-claro);
+  --color-sucesso: var(--sucesso);
+  --color-sucesso-claro: var(--sucesso-claro);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+:root {
+  --fundo: #f4f6f8;
+  --cartao: #ffffff;
+  --elevado: #eef1f4;
+  --texto: #111827;
+  --suave: #5f6b7a;
+  --borda: #e3e7ec;
+  --primaria: #0f766e;
+  --primaria-forte: #115e59;
+  --primaria-clara: #d5f5ef;
+  --sobre-primaria: #ffffff;
+  --perigo: #dc2626;
+  --perigo-claro: #fde5e5;
+  --alerta: #b45309;
+  --alerta-claro: #fdf0d5;
+  --sucesso: #15803d;
+  --sucesso-claro: #dcf5e3;
+  color-scheme: light;
+}
+
+.dark {
+  --fundo: #0b1215;
+  --cartao: #131c21;
+  --elevado: #1b262c;
+  --texto: #e6eaee;
+  --suave: #97a3ae;
+  --borda: #24323a;
+  --primaria: #2dd4bf;
+  --primaria-forte: #5eead4;
+  --primaria-clara: #11332f;
+  --sobre-primaria: #04211e;
+  --perigo: #f87171;
+  --perigo-claro: #3a1717;
+  --alerta: #fbbf24;
+  --alerta-claro: #362a0d;
+  --sucesso: #4ade80;
+  --sucesso-claro: #12301d;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@utility cartao {
+  @apply rounded-2xl border border-borda bg-cartao p-4;
+}
+
+@utility rotulo {
+  @apply mb-1 block text-sm font-medium text-suave;
+}
+
+@utility campo {
+  @apply h-11 w-full rounded-xl border border-borda bg-cartao px-3 text-base text-texto outline-none transition placeholder:text-suave/70 focus:border-primaria focus:ring-2 focus:ring-primaria/25;
+}
+
+@utility btn {
+  @apply inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-borda bg-cartao px-4 text-sm font-medium text-texto transition hover:bg-elevado active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primario {
+  @apply btn border-transparent bg-primaria text-sobre-primaria hover:bg-primaria-forte;
+}
+
+@utility btn-perigo {
+  @apply btn border-transparent bg-perigo text-white hover:opacity-90;
+}
+
+@utility btn-fantasma {
+  @apply btn border-transparent bg-transparent;
+}
+
+@utility selo {
+  @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+}
+
+.pb-seguro {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-seguro {
+  padding-top: env(safe-area-inset-top);
+}
