@@ -3,7 +3,10 @@ import TelaAuth from '../components/TelaAuth'
 /** Mostrada quando o .env ainda não tem a apiKey e o appId do Firebase */
 export default function ConfigFaltando() {
   return (
-    <TelaAuth titulo="Falta configurar o Firebase" subtitulo="O app ainda não tem as chaves do projeto.">
+    <TelaAuth
+      titulo="Falta configurar o Firebase"
+      subtitulo="O app não encontrou chaves válidas do projeto. A apiKey começa com AIza, e o appId tem o formato 1:59564666717:web:…"
+    >
       <ol className="list-decimal space-y-2 pl-5 text-sm">
         <li>No Console do Firebase, abra Configurações do projeto → Seus apps → app Web.</li>
         <li>

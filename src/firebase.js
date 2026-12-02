@@ -20,8 +20,11 @@ const firebaseConfig = {
   appId: env.VITE_FIREBASE_APP_ID
 }
 
-// Sem apiKey/appId o Firebase não inicializa: o app mostra uma tela de configuração
-export const configuracaoIncompleta = !usandoEmuladores && (!firebaseConfig.apiKey || !firebaseConfig.appId)
+// Sem apiKey/appId válidos o Firebase não funciona: o app mostra uma tela de configuração.
+// apiKey do Firebase começa com "AIza"; appId tem o formato "1:<número>:web:<hash>".
+const apiKeyValida = /^AIza[\w-]{30,}$/.test(firebaseConfig.apiKey || '')
+const appIdValido = /^1:\d+:web:[\da-f]+$/i.test(firebaseConfig.appId || '')
+export const configuracaoIncompleta = !usandoEmuladores && (!apiKeyValida || !appIdValido)
 
 // E-mail do ADM: na tela de login, "admin" é convertido para este e-mail
 export const ADMIN_EMAIL = (env.VITE_ADMIN_EMAIL || '').trim().toLowerCase()

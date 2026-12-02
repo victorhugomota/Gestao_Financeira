@@ -91,6 +91,9 @@ export function mensagemErro(e) {
     'permission-denied': 'Você não tem permissão para fazer isso.',
     unavailable: 'Sem conexão com o servidor. Tente de novo.'
   }
+  if (c.startsWith('auth/api-key-not-valid') || c === 'auth/invalid-api-key') {
+    return 'A chave do Firebase (apiKey) configurada no site é inválida. Avise o administrador.'
+  }
   return mapa[c] || 'Algo deu errado. Tente de novo.'
 }
 
