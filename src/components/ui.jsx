@@ -36,7 +36,7 @@ export function Carregando({ texto = 'Carregando…', className = '' }) {
 export function TelaCarregando() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4">
-      <img src="/pwa-192.png" alt="" className="size-16 rounded-2xl" />
+      <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="size-16 rounded-2xl" />
       <LoaderCircle className="size-6 animate-spin text-primaria" aria-label="Carregando" />
     </div>
   )

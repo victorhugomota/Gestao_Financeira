@@ -10,10 +10,13 @@ export default function ConfigFaltando() {
           Copie <code className="rounded bg-elevado px-1">apiKey</code> e <code className="rounded bg-elevado px-1">appId</code>.
         </li>
         <li>
-          Cole no arquivo <code className="rounded bg-elevado px-1">.env</code> em <code>VITE_FIREBASE_API_KEY</code> e{' '}
-          <code>VITE_FIREBASE_APP_ID</code>.
+          No computador: cole no arquivo <code className="rounded bg-elevado px-1">.env</code> em <code>VITE_FIREBASE_API_KEY</code> e{' '}
+          <code>VITE_FIREBASE_APP_ID</code> e reinicie o servidor (<code>npm run dev</code>).
         </li>
-        <li>Reinicie o servidor (<code>npm run dev</code>).</li>
+        <li>
+          No GitHub Pages: cadastre em Settings → Secrets and variables → Actions os secrets <code>VITE_FIREBASE_API_KEY</code>,{' '}
+          <code>VITE_FIREBASE_APP_ID</code> e <code>VITE_ADMIN_EMAIL</code>, e rode a publicação de novo (aba Actions).
+        </li>
       </ol>
     </TelaAuth>
   )

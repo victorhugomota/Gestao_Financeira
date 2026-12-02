@@ -4,7 +4,7 @@ export default function TelaAuth({ titulo, subtitulo, children, rodape }) {
     <div className="pt-seguro flex min-h-dvh flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-3">
-          <img src="/pwa-192.png" alt="" className="size-11 rounded-xl" />
+          <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="size-11 rounded-xl" />
           <div>
             <p className="text-lg font-semibold leading-tight">Gestão de Contas</p>
             <p className="text-sm text-suave">Seu controle financeiro</p>

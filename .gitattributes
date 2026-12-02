@@ -1,0 +1,3 @@
+# PDFs de teste não devem ter quebras de linha convertidas
+*.pdf binary
+*.png binary

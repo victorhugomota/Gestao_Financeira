@@ -110,7 +110,7 @@ export default function Layout() {
         {/* Menu lateral fixo (computador) */}
         <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 border-r border-borda bg-cartao p-4 lg:block">
           <div className="mb-4 flex items-center gap-2 px-2">
-            <img src="/pwa-192.png" alt="" className="size-8 rounded-lg" />
+            <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="size-8 rounded-lg" />
             <span className="font-semibold">Gestão de Contas</span>
           </div>
           <MenuLateral />

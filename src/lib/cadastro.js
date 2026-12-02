@@ -25,7 +25,7 @@ export async function gravarCadastro(usuario, { nome, telefone, salario }) {
 /** Envia o e-mail de confirmação; o link traz o usuário de volta ao app */
 export async function enviarVerificacao(usuario) {
   try {
-    await sendEmailVerification(usuario, { url: `${window.location.origin}/verificar-email` })
+    await sendEmailVerification(usuario, { url: `${window.location.origin}${import.meta.env.BASE_URL}verificar-email` })
   } catch (e) {
     // Domínio ainda não autorizado no Firebase: envia sem link de retorno
     if (e?.code === 'auth/unauthorized-continue-uri' || e?.code === 'auth/invalid-continue-uri') {

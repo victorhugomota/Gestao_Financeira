@@ -1,0 +1,59 @@
+# Publica o app no GitHub Pages a cada push na main
+# Endereço: https://victorhugomota.github.io/Gestao_Financeira/
+#
+# Antes da primeira publicação, cadastre em Settings → Secrets and variables → Actions → Secrets:
+#   VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID e VITE_ADMIN_EMAIL
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compilar
+        run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_ADMIN_EMAIL: ${{ secrets.VITE_ADMIN_EMAIL }}
+          VITE_FIREBASE_AUTH_DOMAIN: gestaodegastos-1d4fa.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: gestaodegastos-1d4fa
+          VITE_FIREBASE_STORAGE_BUCKET: gestaodegastos-1d4fa.firebasestorage.app
+          VITE_FIREBASE_MESSAGING_SENDER_ID: '59564666717'
+          VITE_USE_EMULATORS: 'false'
+      # O GitHub Pages não conhece as rotas do app (/contas, /metas…):
+      # o 404.html igual ao index.html faz o app abrir em qualquer endereço
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -57,12 +57,30 @@ npm run dev:emulador
 
 ## 4. Publicar
 
+### Opção A: GitHub Pages (automático a cada push na `main`)
+
+Endereço: **https://victorhugomota.github.io/Gestao_Financeira/**
+
+1. No GitHub, vá em Settings → Pages → Source e escolha **GitHub Actions**.
+2. Em Settings → Secrets and variables → Actions → New repository secret, cadastre:
+   - `VITE_FIREBASE_API_KEY`
+   - `VITE_FIREBASE_APP_ID`
+   - `VITE_ADMIN_EMAIL`
+3. No Firebase, vá em Authentication → Configurações → Domínios autorizados e adicione `victorhugomota.github.io`.
+4. Envie para a `main` (`git push`). O workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) compila e publica. Acompanhe na aba **Actions**.
+
+As regras do Firestore não vão junto com o GitHub Pages. Publique-as no console (item 1.5) ou com `npx firebase deploy --only firestore`.
+
+### Opção B: Firebase Hosting
+
 ```powershell
 npx firebase login
 npm run deploy
 ```
 
-O deploy publica o site no Firebase Hosting e as regras do Firestore. O endereço fica `https://gestaodegastos-1d4fa.web.app`. Para instalar no celular:
+O deploy publica o site no Firebase Hosting e as regras do Firestore. O endereço fica `https://gestaodegastos-1d4fa.web.app`.
+
+Para instalar no celular (vale para qualquer uma das opções):
 - **Android:** abrir no Chrome → menu ⋮ → Instalar app.
 - **iPhone:** abrir no Safari → Compartilhar → Adicionar à Tela de Início.
 

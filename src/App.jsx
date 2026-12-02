@@ -32,7 +32,8 @@ export default function App() {
   return (
     <PreferenciasProvider>
       <AuthProvider>
-        <BrowserRouter>
+        {/* basename: no GitHub Pages o site fica em /Gestao_Financeira/ */}
+        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
           <Suspense fallback={<TelaCarregando />}>
             <Routes>
               <Route path="/login" element={<Portao estados={['anonimo']}><Login /></Portao>} />
