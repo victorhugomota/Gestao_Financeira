@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { Aviso, CampoMoeda, Modal } from './ui'
+import ItensFatura from './ItensFatura'
 import { CATEGORIAS, sugerirCategoria } from '../lib/categorias'
 import { atualizarConta, criarConta, excluirConta } from '../lib/contas'
 import { arred, brl, competenciaAtual, competenciaDe, hojeISO, mensagemErro, nomeMes } from '../lib/formato'
@@ -181,6 +182,14 @@ export default function ContaForm({ conta, aoFechar }) {
               </div>
             )}
           </fieldset>
+        )}
+
+        {editando && conta.itens?.length > 0 && (
+          <div>
+            <p className="rotulo">Compras desta fatura ({conta.itens.length})</p>
+            <ItensFatura itens={conta.itens} className="max-h-60 overflow-y-auto" />
+            <p className="mt-1 text-xs text-suave">Cada compra entra no Painel e na Análise pela sua própria categoria.</p>
+          </div>
         )}
 
         {editando && conta.parcela && (

@@ -126,3 +126,17 @@ export const somar = (lista) => arred(lista.reduce((t, c) => t + (Number(c.valor
 export function substituirFinanceiro(uid, campo, valor) {
   return updateDoc(doc(db, 'usuarios', uid, 'privado', 'financeiro'), { [campo]: valor })
 }
+
+/** Marca (ou desmarca) várias contas como pagas de uma vez */
+export async function marcarPagas(uid, contas, pago) {
+  const alvo = contas.filter((c) => !!c.pago !== pago)
+  for (let i = 0; i < alvo.length; i += 450) {
+    const parte = alvo.slice(i, i + 450)
+    await comTokenRenovado(() => {
+      const lote = writeBatch(db)
+      parte.forEach((c) => lote.update(doc(db, 'usuarios', uid, 'contas', c.id), { pago }))
+      return lote.commit()
+    })
+  }
+  return alvo.length
+}

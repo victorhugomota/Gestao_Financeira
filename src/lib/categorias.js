@@ -1,6 +1,6 @@
 import {
   House, ShoppingCart, UtensilsCrossed, Car, HeartPulse, GraduationCap,
-  Ticket, ShoppingBag, Tv, Zap, Landmark, Ellipsis
+  Ticket, ShoppingBag, Tv, Zap, Landmark, Ellipsis, CreditCard
 } from 'lucide-react'
 
 // cor: usada no ícone e nas barras de porcentagem
@@ -27,6 +27,8 @@ export const CATEGORIAS = [
     chaves: /energia|enel|cemig|copel|\blight\b|celesc|coelba|cpfl|equatorial|neoenergia|sabesp|saneamento|[aá]gua|\bg[aá]s\b|comg[aá]s|internet|claro|vivo|\btim\b|\boi\b|\bnet\b|telefon/i },
   { id: 'impostos', nome: 'Impostos e taxas', icone: Landmark, cor: '#475569',
     chaves: /\biof\b|imposto|ipva|\btaxa|anuidade|juros|encargo|multa|tarifa/i },
+  // Fatura de cartão lançada como conta única: os itens dentro dela têm as próprias categorias
+  { id: 'cartao', nome: 'Cartão de crédito', icone: CreditCard, cor: '#4f46e5', chaves: null },
   { id: 'outros', nome: 'Outros', icone: Ellipsis, cor: '#64748b', chaves: null }
 ]
 

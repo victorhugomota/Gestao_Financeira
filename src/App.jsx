@@ -19,6 +19,7 @@ import Configuracoes from './pages/Configuracoes'
 // Carregadas sob demanda (o leitor de PDF é grande)
 const Importar = lazy(() => import('./pages/Importar'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
+const Analise = lazy(() => import('./pages/Analise'))
 
 /** Só mostra a página se o usuário estiver em um dos estados permitidos; senão, leva para a tela certa */
 function Portao({ estados, children }) {
@@ -48,6 +49,7 @@ export default function App() {
                 <Route index element={<Painel />} />
                 <Route path="contas" element={<Contas />} />
                 <Route path="importar" element={<Suspense fallback={<Carregando />}><Importar /></Suspense>} />
+                <Route path="analise" element={<Suspense fallback={<Carregando />}><Analise /></Suspense>} />
                 <Route path="metas" element={<Metas />} />
                 <Route path="perfil" element={<Perfil />} />
                 <Route path="configuracoes" element={<Configuracoes />} />

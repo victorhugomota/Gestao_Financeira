@@ -255,7 +255,7 @@ export function analisar(linhas, nomeArquivo = '') {
   // Fatura de cartão: vários lançamentos com data, descrição e valor
   if (lancamentos.length >= 3 || (pareceFatura && lancamentos.length >= 1)) {
     const totalInformado = acharValorRotulado(linhas, /total (?:desta fatura|da fatura|a pagar)|valor (?:total )?da fatura|total da sua fatura/i)
-    const emissor = (texto.match(/\b(nubank|ita[uú]|bradesco|santander|caixa|banco do brasil|inter|c6|xp|sicoob|sicredi|porto|btg|mercado pago|picpay|next|neon|original|pan)\b/i) || [])[1]
+    const emissor = (texto.match(/\b(nubank|ita[uú]|bradesco|santander|caixa|banco do brasil|inter|c6|xp|sicoob|sicredi|porto|btg|mercado pago|picpay|next|neon|original|pan)(?![a-zà-ú])/i) || [])[1]
     return {
       tipo: 'pdf_cartao',
       vencimento,

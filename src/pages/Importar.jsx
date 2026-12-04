@@ -37,6 +37,9 @@ export default function Importar() {
   const [competencia, setCompetencia] = useState(competenciaAtual())
   const [duplicado, setDuplicado] = useState(null)
   const [arrastando, setArrastando] = useState(false)
+  // Fatura de cartão: 'unica' = uma conta com o total (itens detalhados dentro) | 'itens' = uma conta por compra
+  const [modoFatura, setModoFatura] = useState('unica')
+  const [descricaoFatura, setDescricaoFatura] = useState('')
 
   async function processar(file, senhaPdf) {
     setErro('')
@@ -66,6 +69,8 @@ export default function Importar() {
       setResultado({ ...r, hash })
       setItens(r.itens.length ? r.itens : [novoItem(r.vencimento || hojeISO())])
       setCompetencia(r.competencia || competenciaAtual())
+      setModoFatura('unica')
+      setDescricaoFatura(`Fatura ${r.emissor || 'do cartão'}`)
       setEtapa('revisar')
     } catch (e) {
       if (e instanceof SenhaNecessaria) {
@@ -101,8 +106,35 @@ export default function Importar() {
     try {
       const base = collection(db, 'usuarios', usuario.uid, 'contas')
       const refImport = doc(collection(db, 'usuarios', usuario.uid, 'importacoes'))
+      const contaUnica = resultado.tipo === 'pdf_cartao' && modoFatura === 'unica'
       // Monta todas as gravações antes (ids fixos: se precisar repetir, não duplica)
-      const gravacoes = validos.map((it) => {
+      const gravacoes = contaUnica
+        ? [[
+            doc(base),
+            {
+              descricao: descricaoFatura.trim() || 'Fatura do cartão',
+              valor: arred(validos.reduce((t, x) => t + x.valor, 0)),
+              data: resultado.vencimento || `${competencia}-01`,
+              competencia,
+              categoria: 'cartao',
+              origem: resultado.tipo,
+              pago: false,
+              recorrente: false,
+              parcela: null,
+              grupoId: null,
+              // Cada compra da fatura continua descrita e com sua categoria, dentro da conta
+              itens: validos.map((it) => ({
+                data: it.data || null,
+                descricao: it.descricao.trim(),
+                valor: it.valor,
+                categoria: it.categoria,
+                parcela: it.parcela || null
+              })),
+              importacaoId: refImport.id,
+              criadoEm: serverTimestamp()
+            }
+          ]]
+        : validos.map((it) => {
         const data = it.data || resultado.vencimento || hojeISO()
         return [
           doc(base),
@@ -132,6 +164,7 @@ export default function Importar() {
           vencimento: resultado.vencimento || null,
           competencia,
           totalItens: validos.length,
+          modo: contaUnica ? 'conta-unica' : 'uma-por-item',
           valorTotal: arred(validos.reduce((t, x) => t + x.valor, 0)),
           criadoEm: serverTimestamp()
         }
@@ -233,6 +266,36 @@ export default function Importar() {
           )}
         </section>
 
+        {ehFatura && (
+          <section className="cartao" aria-label="Como lançar a fatura">
+            <h2 className="mb-2 font-semibold">Como lançar esta fatura?</h2>
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
+              {[
+                { id: 'unica', titulo: 'Uma conta com o valor total', texto: 'Uma única conta para pagar. As compras ficam descritas dentro dela, cada uma com sua categoria.' },
+                { id: 'itens', titulo: 'Uma conta para cada compra', texto: 'Cada compra da fatura vira uma conta separada na lista do mês.' }
+              ].map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={modoFatura === o.id}
+                  onClick={() => setModoFatura(o.id)}
+                  className={`rounded-xl border p-3 text-left transition ${modoFatura === o.id ? 'border-primaria bg-primaria-clara' : 'border-borda hover:bg-elevado'}`}
+                >
+                  <span className={`block text-sm font-semibold ${modoFatura === o.id ? 'text-primaria' : ''}`}>{o.titulo}</span>
+                  <span className="mt-0.5 block text-xs text-suave">{o.texto}</span>
+                </button>
+              ))}
+            </div>
+            {modoFatura === 'unica' && (
+              <div className="mt-3">
+                <label htmlFor="imp-desc-fatura" className="rotulo">Nome da conta</label>
+                <input id="imp-desc-fatura" className="campo" value={descricaoFatura} onChange={(e) => setDescricaoFatura(e.target.value)} maxLength={80} />
+              </div>
+            )}
+          </section>
+        )}
+
         <section className="cartao" aria-label="Lançamentos encontrados">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-semibold">{itens.length > 1 ? `${itens.length} lançamentos encontrados` : 'Lançamento'}</h2>
@@ -314,7 +377,7 @@ export default function Importar() {
             <div className="flex shrink-0 gap-2">
               <button className="btn px-3" onClick={reiniciar} disabled={etapa === 'salvando'}>Cancelar</button>
               <button className="btn-primario" onClick={salvar} disabled={etapa === 'salvando' || !selecionados.length}>
-                {etapa === 'salvando' ? 'Salvando…' : `Salvar ${selecionados.length || ''}`}
+                {etapa === 'salvando' ? 'Salvando…' : ehFatura && modoFatura === 'unica' ? 'Salvar fatura' : `Salvar ${selecionados.length || ''}`}
               </button>
             </div>
           </div>

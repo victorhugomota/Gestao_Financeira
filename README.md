@@ -120,11 +120,25 @@ Para instalar no celular (vale para qualquer uma das opções):
   - Pagamentos e créditos vêm desmarcados.
   - O total é comparado com o total informado na fatura.
 - **Boleto:** lê o vencimento e o valor, inclusive pela linha digitável (bancária com 47 dígitos, ou de concessionária com 48).
+- **Fatura de cartão: você escolhe como lançar.** Pode ser **uma conta com o valor total**, com as compras descritas dentro dela, cada uma com sua categoria, ou **uma conta para cada compra**. No Painel e na Análise, a fatura em conta única entra compra por compra.
 - Sempre aparece uma tela de revisão antes de salvar.
 - O app avisa se o mesmo arquivo já foi importado.
 - Uma importação pode ser desfeita.
 - PDFs com senha são aceitos (a senha não é salva).
 - PDFs escaneados, que são só imagem, precisam ser preenchidos à mão.
+
+**Contas do mês**
+- Ao lado de "paga", cada conta tem um botão para excluir. Parcelas e contas fixas perguntam se é para excluir só esta ou também as próximas.
+- O botão **Marcar todas como pagas / Desmarcar todas** vale para as contas que estão aparecendo, respeitando a busca e o filtro.
+
+**Análise de gastos** (inspirada no site "Controle de Gastos Victor e Maria", sem a parte de mercado)
+- Indicadores do mês em foco comparados com o mês anterior: entradas, gastos, saldo e % da renda comprometida.
+- Mês a mês: gastos, entradas e saldo dos últimos 3, 6 ou 12 meses.
+- Para onde foi o dinheiro: categorias do mês com a variação em relação ao mês anterior, e alertas das que subiram R$ 50 ou mais.
+- Onde você mais gastou (5 maiores) e lugares que você mais frequenta (2 compras ou mais), com o detalhe das compras.
+- Contas que mudaram de valor de um mês para o outro, assinaturas detectadas e parcelas já comprometidas para os próximos 6 meses.
+
+**Voltar à última tela:** ao atualizar ou reabrir o app (inclusive instalado no celular), ele volta para a última tela e o último mês escolhido, desde que tenham sido usados nas últimas 12 horas.
 
 **Metas**
 - **Meta mensal**: valor fixo (ex.: R$ 800) ou **% da renda** (ex.: 20%). Na meta em %, a meta de cada mês acompanha o salário informado naquele mês.

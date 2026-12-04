@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { competenciaAtual } from '../lib/formato'
+import { lerUltimoMes, salvarUltimoMes } from '../lib/ultimaTela'
 
 const PreferenciasContext = createContext(null)
 
@@ -28,7 +29,9 @@ function aplicarTema(tema) {
 export function PreferenciasProvider({ children }) {
   const [tema, setTemaEstado] = useState(() => ler('tema', 'sistema'))
   const [ocultarValores, setOcultar] = useState(() => ler('ocultarValores', 'nao') === 'sim')
-  const [mes, setMes] = useState(competenciaAtual())
+  // Volta ao último mês escolhido (vale por 12 horas)
+  const [mes, setMes] = useState(() => lerUltimoMes() || competenciaAtual())
+  useEffect(() => salvarUltimoMes(mes), [mes])
 
   useEffect(() => {
     aplicarTema(tema)

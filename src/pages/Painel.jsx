@@ -7,6 +7,7 @@ import { useLayout } from '../components/Layout'
 import { Aviso, Barra, CampoMoeda, Carregando, Dinheiro, Rosca, Vazio, corDoUso } from '../components/ui'
 import { ItemConta } from './Contas'
 import { categoria } from '../lib/categorias'
+import { gastosPorCategoria } from '../lib/analise'
 import { somar, useContasDoMes } from '../lib/contas'
 import { salvarSalario, totalExtras, useEntradasDoMes } from '../lib/entradas'
 import { useMetasAno } from '../lib/metas'
@@ -81,8 +82,8 @@ export default function Painel() {
 
   // Gastos por categoria, com % da renda do mês (ou do limite, se definido)
   const categorias = useMemo(() => {
-    const mapa = {}
-    for (const c of contas) mapa[c.categoria] = (mapa[c.categoria] || 0) + c.valor
+    // Faturas lançadas como conta única entram pelas categorias de cada compra
+    const mapa = gastosPorCategoria(contas)
     for (const id of Object.keys(limites)) if (limites[id] > 0 && !(id in mapa)) mapa[id] = 0
     return Object.entries(mapa)
       .map(([id, valor]) => {

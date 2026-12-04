@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, Receipt, FileUp, Target, User, Settings, LogOut, Menu, Plus, X, Eye, EyeOff, Smartphone
+  LayoutDashboard, Receipt, FileUp, Target, User, Settings, LogOut, Menu, Plus, X, Eye, EyeOff, Smartphone, ChartPie
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { usePreferencias } from '../contexts/PreferenciasContext'
@@ -10,6 +10,10 @@ import SeletorMes from './SeletorMes'
 import ContaForm from './ContaForm'
 import EntradaForm from './EntradaForm'
 import { useInstalacao } from '../lib/instalacao'
+import { lerUltimaTela, salvarUltimaTela } from '../lib/ultimaTela'
+
+// Restaura a última tela só uma vez por carregamento do app
+let telaRestaurada = false
 
 const LayoutContext = createContext(null)
 export const useLayout = () => useContext(LayoutContext)
@@ -17,6 +21,7 @@ export const useLayout = () => useContext(LayoutContext)
 const MENU = [
   { para: '/', nome: 'Painel', icone: LayoutDashboard, fim: true },
   { para: '/contas', nome: 'Contas do mês', icone: Receipt },
+  { para: '/analise', nome: 'Análise de gastos', icone: ChartPie },
   { para: '/importar', nome: 'Importar PDF', icone: FileUp },
   { para: '/metas', nome: 'Metas e projeção', icone: Target },
   { para: '/perfil', nome: 'Meu perfil', icone: User },
@@ -24,7 +29,7 @@ const MENU = [
 ]
 
 // Páginas em que o seletor de mês aparece no topo
-const COM_MES = ['/', '/contas']
+const COM_MES = ['/', '/contas', '/analise']
 
 function MenuLateral({ aoNavegar }) {
   const { perfil, sair } = useAuth()
@@ -95,7 +100,20 @@ export default function Layout() {
   const [menuAberto, setMenuAberto] = useState(false)
   const [conta, setConta] = useState(null) // null = fechado; {} = nova; {...} = editar
   const { ocultarValores, alternarOcultar } = usePreferencias()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const navegar = useNavigate()
+
+  // Ao abrir/atualizar o app no Painel, volta para a última tela usada
+  useEffect(() => {
+    if (telaRestaurada) return
+    telaRestaurada = true
+    const ultima = lerUltimaTela()
+    if (pathname === '/' && ultima && ultima !== '/') navegar(ultima, { replace: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (telaRestaurada) salvarUltimaTela(pathname + search)
+  }, [pathname, search])
   const mostrarMes = COM_MES.includes(pathname)
 
   useEffect(() => setMenuAberto(false), [pathname])
@@ -176,7 +194,7 @@ export default function Layout() {
                   <Plus className="size-7" />
                 </button>
               </div>
-              <ItemInferior para="/importar" nome="PDF" icone={FileUp} />
+              <ItemInferior para="/analise" nome="Análise" icone={ChartPie} />
               <ItemInferior para="/metas" nome="Metas" icone={Target} />
             </div>
           </nav>
