@@ -5,6 +5,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../firebase'
 import { arred, competenciaDe, somarMesesData } from './formato'
+import { comTokenRenovado } from './permissao'
 
 const colContas = (uid) => collection(db, 'usuarios', uid, 'contas')
 
@@ -52,7 +53,11 @@ export function useContasIntervalo(uid, inicio, fim) {
  * uma compra com data em outro mês entra nas contas daquele mês.
  * repeticao: 'unica' | 'parcelada' (valor = total dividido em N) | 'fixa' (repete por N meses)
  */
-export async function criarConta(uid, { descricao, valor, data, categoria, pago, repeticao = 'unica', vezes = 1 }) {
+export function criarConta(uid, dados) {
+  return comTokenRenovado(() => gravarConta(uid, dados))
+}
+
+async function gravarConta(uid, { descricao, valor, data, categoria, pago, repeticao = 'unica', vezes = 1 }) {
   const lote = writeBatch(db)
   const grupoId = repeticao === 'unica' ? null : doc(colContas(uid)).id
   const n = repeticao === 'unica' ? 1 : Math.max(2, Math.min(60, Number(vezes) || 2))
@@ -86,11 +91,15 @@ export async function criarConta(uid, { descricao, valor, data, categoria, pago,
 
 export function atualizarConta(uid, id, dados) {
   const extra = dados.data ? { competencia: competenciaDe(dados.data) } : {}
-  return updateDoc(doc(db, 'usuarios', uid, 'contas', id), { ...dados, ...extra })
+  return comTokenRenovado(() => updateDoc(doc(db, 'usuarios', uid, 'contas', id), { ...dados, ...extra }))
 }
 
 /** Exclui a conta; com `proximas`, exclui também as seguintes do mesmo grupo (parcelas/fixas) */
-export async function excluirConta(uid, conta, { proximas = false } = {}) {
+export function excluirConta(uid, conta, opcoes) {
+  return comTokenRenovado(() => apagarConta(uid, conta, opcoes))
+}
+
+async function apagarConta(uid, conta, { proximas = false } = {}) {
   if (!proximas || !conta.grupoId) {
     await deleteDoc(doc(db, 'usuarios', uid, 'contas', conta.id))
     return

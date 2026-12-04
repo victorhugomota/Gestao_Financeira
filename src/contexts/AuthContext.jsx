@@ -33,7 +33,20 @@ export function AuthProvider({ children }) {
         setUsuario(null)
         return
       }
-      setEmailVerificado(u.emailVerified)
+      // As regras do Firestore olham o "email_verified" do TOKEN, não o do perfil. Ao abrir o app,
+      // o Firebase atualiza o perfil (e-mail confirmado), mas o token antigo vale por até 1 hora
+      // e ainda diz "não confirmado" → as gravações eram negadas. Renova o token quando divergem.
+      let verificado = u.emailVerified
+      try {
+        const { claims } = await u.getIdTokenResult()
+        if (u.emailVerified && !claims.email_verified) {
+          await u.getIdToken(true)
+          verificado = (await u.getIdTokenResult()).claims.email_verified === true
+        }
+      } catch {
+        /* sem internet: segue com o perfil */
+      }
+      setEmailVerificado(verificado)
 
       let admin = false
       try {

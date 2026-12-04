@@ -12,7 +12,8 @@
     "emuladores": "firebase emulators:start --only auth,firestore --project demo-gestao",
     "emuladores:seed": "node scripts/seed-emulador.mjs",
     "testar:regras": "node scripts/testar-regras.mjs",
-    "deploy": "npm run build && firebase deploy --only hosting,firestore"
+    "deploy": "npm run build && firebase deploy --only hosting,firestore",
+    "testar:token": "node scripts/testar-token.mjs"
   },
   "dependencies": {
     "firebase": "^11.10.0",

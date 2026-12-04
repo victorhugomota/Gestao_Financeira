@@ -10,6 +10,7 @@ import { usePreferencias } from '../contexts/PreferenciasContext'
 import { Aviso, CampoMoeda, CampoSenha, Dinheiro, Modal } from '../components/ui'
 import { CATEGORIAS } from '../lib/categorias'
 import { analisar, extrairLinhas, hashArquivo, SenhaNecessaria } from '../lib/pdf'
+import { comTokenRenovado } from '../lib/permissao'
 import { arred, brl, competenciaAtual, competenciaDe, formatarData, hojeISO, mensagemErro, nomeMes } from '../lib/formato'
 
 const TIPOS = {
@@ -100,12 +101,12 @@ export default function Importar() {
     try {
       const base = collection(db, 'usuarios', usuario.uid, 'contas')
       const refImport = doc(collection(db, 'usuarios', usuario.uid, 'importacoes'))
-      // Lotes de até 450 gravações (limite do Firestore é 500)
-      for (let i = 0; i < validos.length; i += 450) {
-        const lote = writeBatch(db)
-        validos.slice(i, i + 450).forEach((it) => {
-          const data = it.data || resultado.vencimento || hojeISO()
-          lote.set(doc(base), {
+      // Monta todas as gravações antes (ids fixos: se precisar repetir, não duplica)
+      const gravacoes = validos.map((it) => {
+        const data = it.data || resultado.vencimento || hojeISO()
+        return [
+          doc(base),
+          {
             descricao: it.descricao.trim(),
             valor: it.valor,
             data,
@@ -119,21 +120,30 @@ export default function Importar() {
             grupoId: null,
             importacaoId: refImport.id,
             criadoEm: serverTimestamp()
-          })
-        })
-        if (i + 450 >= validos.length) {
-          lote.set(refImport, {
-            nomeArquivo: arquivo.name,
-            tipo: resultado.tipo,
-            hash: resultado.hash,
-            vencimento: resultado.vencimento || null,
-            competencia,
-            totalItens: validos.length,
-            valorTotal: arred(validos.reduce((t, x) => t + x.valor, 0)),
-            criadoEm: serverTimestamp()
-          })
+          }
+        ]
+      })
+      gravacoes.push([
+        refImport,
+        {
+          nomeArquivo: arquivo.name,
+          tipo: resultado.tipo,
+          hash: resultado.hash,
+          vencimento: resultado.vencimento || null,
+          competencia,
+          totalItens: validos.length,
+          valorTotal: arred(validos.reduce((t, x) => t + x.valor, 0)),
+          criadoEm: serverTimestamp()
         }
-        await lote.commit()
+      ])
+      // Lotes de até 450 gravações (limite do Firestore é 500); renova o token e repete se for negado
+      for (let i = 0; i < gravacoes.length; i += 450) {
+        const parte = gravacoes.slice(i, i + 450)
+        await comTokenRenovado(() => {
+          const lote = writeBatch(db)
+          parte.forEach(([ref, dados]) => lote.set(ref, dados))
+          return lote.commit()
+        })
       }
       setMes(resultado.tipo === 'pdf_cartao' ? competencia : competenciaDe(validos[0].data || '') || competencia)
       navegar('/contas')
@@ -452,9 +462,12 @@ function ImportacoesRecentes() {
       const contas = await getDocs(query(collection(db, 'usuarios', usuario.uid, 'contas'), where('importacaoId', '==', imp.id)))
       const refs = [...contas.docs.map((d) => d.ref), doc(db, 'usuarios', usuario.uid, 'importacoes', imp.id)]
       for (let i = 0; i < refs.length; i += 450) {
-        const lote = writeBatch(db)
-        refs.slice(i, i + 450).forEach((r) => lote.delete(r))
-        await lote.commit()
+        const parte = refs.slice(i, i + 450)
+        await comTokenRenovado(() => {
+          const lote = writeBatch(db)
+          parte.forEach((r) => lote.delete(r))
+          return lote.commit()
+        })
       }
       setDesfazendo(null)
     } catch (e) {

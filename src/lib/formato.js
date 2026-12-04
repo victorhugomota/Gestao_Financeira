@@ -88,7 +88,8 @@ export function mensagemErro(e) {
     'auth/network-request-failed': 'Sem conexão com a internet.',
     'auth/requires-recent-login': 'Por segurança, saia e entre de novo antes de fazer isso.',
     'auth/user-disabled': 'Esta conta foi desativada.',
-    'permission-denied': 'Você não tem permissão para fazer isso.',
+    'permission-denied':
+      'O banco de dados recusou a gravação. Saia e entre de novo no app. Se continuar, peça ao administrador para conferir se seu cadastro está aprovado.',
     unavailable: 'Sem conexão com o servidor. Tente de novo.'
   }
   if (c.startsWith('auth/api-key-not-valid') || c === 'auth/invalid-api-key') {
